@@ -275,7 +275,7 @@ func mustParseProofHex(h string) groth16.Proof {
 	}
 	p, ok := groth16.ParseProof(b)
 	if !ok {
-		panic("pool: proof must be 256 bytes (A|B|C)")
+		panic("pool: proof must be 256 bytes (snarkjs) or 384 bytes (gnark BSB22)")
 	}
 	return p
 }

@@ -5,6 +5,12 @@ include "circomlib/circuits/mux1.circom";
 
 // Latent Pool Circuit (Shielded ugnot withdrawal with Relayer fee binding)
 //
+// Hash backend note:
+//   This Circom 2 template targets depth-20 Poseidon(2) IMTs (`imt.NewPoseidon(20, 30)` +
+//   custom VK via `pool.CreatePool` exported by `latent vk2gno --from snarkjs`).
+//   The default Onyx testnet realm uses the depth-8 SHA-256 IMT gnark circuit (`cli/internal/gnarkexport`)
+//   for 4.67M-gas on-chain Merkle inserts.
+//
 // Private inputs:
 //   - nullifier:     random secret nullifier in BN254 Fr
 //   - secret:        random secret blinding factor in BN254 Fr

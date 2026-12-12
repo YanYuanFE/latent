@@ -12,6 +12,7 @@ import {
   buildGnokeyCallCommand,
   callRealmViaAdena,
   POOL_PKG_PATH,
+  POOL_V2_PKG_PATH,
   type AdenaAccount,
 } from "../lib/adena";
 import {
@@ -46,6 +47,7 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
   const [pqNote, setPqNote] = useState<PQNoteResult | null>(null);
   const [pqExit, setPqExit] = useState<PQExitSignResult | null>(null);
   const [pqWorking, setPqWorking] = useState(false);
+  const [copiedPqCmd, setCopiedPqCmd] = useState(false);
 
   const [nullifierHex, setNullifierHex] = useState(() => randomFieldHex());
   const [secretHex, setSecretHex] = useState(() => randomFieldHex());
@@ -54,6 +56,7 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
   const [copiedNote, setCopiedNote] = useState(false);
 
   const [leaves, setLeaves] = useState<string[]>([]);
+  const [hasDemoSeeds, setHasDemoSeeds] = useState(true);
   const [merkleRoot, setMerkleRoot] = useState("");
   const [spentNullifiers, setSpentNullifiers] = useState<string[]>([]);
   const [withdrawalCount, setWithdrawalCount] = useState(1);
@@ -462,6 +465,26 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
       })
     : "";
 
+  const pqGnokeyCmd = pqExit
+    ? buildGnokeyCallCommand({
+        pkgPath: POOL_V2_PKG_PATH,
+        func: "EmergencyExitPQ",
+        args: [
+          String(pqExit.poolId),
+          pqNullifierHex,
+          pqEntropyHex,
+          pqExit.pqPubSeedHex,
+          pqExit.pqPKHashHex,
+          pqExit.merklePathHex,
+          String(pqExit.leafIndex),
+          recipient.trim(),
+          relayer.trim(),
+          String(fee),
+          pqExit.wotsSigHex,
+        ],
+      })
+    : "";
+
   const activeBalanceGnot = Math.max(0, leaves.length - withdrawalCount);
 
   return (
@@ -826,6 +849,25 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
                     <div className="text-[#7d8fa8] break-all">
                       Signature prefix: <span className="text-[#f2f5fa]">0x{pqExit.wotsSigHex.slice(0, 64)}...</span>
                     </div>
+                    <div className="pt-2 border-t border-[rgba(226,234,248,0.08)] flex items-center justify-between">
+                      <span className="text-[#9fb0c9]">Pool v2 EmergencyExitPQ CLI command</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(pqGnokeyCmd);
+                          setCopiedPqCmd(true);
+                          setTimeout(() => setCopiedPqCmd(false), 1600);
+                        }}
+                        className="inline-flex items-center gap-1 text-[#66b2ff] hover:text-[#f2f5fa] t-ui cursor-pointer"
+                      >
+                        {copiedPqCmd ? (
+                          <Check className="w-3.5 h-3.5 text-[#44b883]" strokeWidth={1.5} />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        )}
+                        {copiedPqCmd ? "Copied" : "Copy gnokey command"}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -900,8 +942,28 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
           </div>
 
           <div className="p-6">
-            <div className="text-[13px] font-medium text-[#9fb0c9] mb-3">
-              Recent deposit commitments
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-[13px] font-medium text-[#9fb0c9]">
+                Recent deposit commitments
+              </div>
+              {hasDemoSeeds && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeaves([]);
+                    setHasDemoSeeds(false);
+                    setWithdrawalCount(0);
+                    setProof(null);
+                    setStatusMsg({
+                      kind: "info",
+                      text: "Cleared local demo seed leaves. New deposits now track a clean Merkle tree.",
+                    });
+                  }}
+                  className="text-[12px] font-mono text-[#66b2ff] hover:text-[#f2f5fa] t-ui cursor-pointer"
+                >
+                  Clear demo seeds
+                </button>
+              )}
             </div>
             <div className="divide-y divide-[rgba(226,234,248,0.06)] font-mono text-[13px] tabular-nums">
               {leaves.slice(-5).map((leaf, idx) => {

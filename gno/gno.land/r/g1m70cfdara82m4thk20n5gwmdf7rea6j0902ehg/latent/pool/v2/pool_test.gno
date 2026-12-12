@@ -143,6 +143,16 @@ func TestQuantumSunsetTurnstileAndWOTSExit(cur realm, t *testing.T) {
 		EmergencyExitPQ(cross(cur), pid, nullifierHex, entropyHex, pubSeedHex, pkHashHex, badPathHex, leafIdx, pqRecipient, relayer, fee, wotsSigHex)
 	})
 
+	// 8b. Out-of-bounds leafIndex -> BLOCKED before hashing!
+	assertAborts(t, "PQ exit out-of-bounds leafIndex blocked", func() {
+		EmergencyExitPQ(cross(cur), pid, nullifierHex, entropyHex, pubSeedHex, pkHashHex, merklePathHex, 99, pqRecipient, relayer, fee, wotsSigHex)
+	})
+
+	// 8c. Invalid non-empty relayer address even when fee == 0 -> BLOCKED!
+	assertAborts(t, "PQ exit invalid relayer with zero fee blocked", func() {
+		EmergencyExitPQ(cross(cur), pid, nullifierHex, entropyHex, pubSeedHex, pkHashHex, merklePathHex, leafIdx, pqRecipient, address("not-a-valid-g1"), 0, wotsSigHex)
+	})
+
 	// 9. Legitimate zero-BN254 / zero-secp256k1 EmergencyExitPQ relayed by relayer succeeds!
 	ro := banker.NewReadonlyBanker()
 	recipBefore := ro.GetCoin(pqRecipient, NativeDenom)

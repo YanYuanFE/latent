@@ -118,6 +118,8 @@ func CreateGroupWithConfig(cur realm, name string, depth int, vk *groth16.Verify
 
 // JoinGroup registers an identity commitment (64-char hex BN254 Fr scalar) into
 // the group's Merkle tree and returns its leaf index.
+// Note: open permissionless registration is intentional for public anonymity sets
+// and testnet demos; private DAOs can wrap JoinGroup behind a membership gate.
 func JoinGroup(cur realm, groupID uint64, commitmentHex string) uint32 {
 	g := mustGroup(groupID)
 	commit := mustParseFieldHex(commitmentHex, "commitment")
@@ -238,6 +240,9 @@ func BroadcastSignal(cur realm, groupID uint64, scopeLabel, message, rootHex, nu
 	if strings.TrimSpace(scopeLabel) == "" || strings.TrimSpace(message) == "" {
 		panic("signal: scopeLabel and message cannot be empty")
 	}
+	if len(scopeLabel) > 128 || len(message) > 1024 {
+		panic("signal: scopeLabel (max 128B) or message (max 1024B) too long")
+	}
 
 	root := mustParseFieldHex(rootHex, "root")
 	if !g.Tree.IsKnownRoot(root) {
@@ -251,7 +256,8 @@ func BroadcastSignal(cur realm, groupID uint64, scopeLabel, message, rootHex, nu
 	}
 
 	proof := mustParseProofHex(proofHex)
-	scope := HashToField253([]byte(scopeLabel))
+	// Domain-separate broadcast scopes from poll scopes ("latent-signal:group:<gid>:poll:<pid>").
+	scope := HashToField253([]byte("latent-signal:broadcast:" + strconv.FormatUint(groupID, 10) + ":" + scopeLabel))
 	signalHash := HashToField253([]byte(message))
 
 	if !groth16.Verify(g.VK, proof, [][32]byte{root, nullifier, signalHash, scope}) {
@@ -363,7 +369,7 @@ func mustParseProofHex(h string) groth16.Proof {
 	}
 	p, ok := groth16.ParseProof(b)
 	if !ok {
-		panic("signal: proof must be 256 bytes (A|B|C)")
+		panic("signal: proof must be 256 bytes (snarkjs) or 384 bytes (gnark BSB22)")
 	}
 	return p
 }

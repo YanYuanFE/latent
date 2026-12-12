@@ -180,6 +180,7 @@ func (s *ProverServer) handleRelayWithdraw(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	var req RelayWithdrawRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json: "+err.Error())
@@ -273,6 +274,9 @@ func validateRelayWithdrawRequest(cfg RelayerConfig, req RelayWithdrawRequest) (
 	if len(proofBytes) != 256 && len(proofBytes) != 384 {
 		return req, fmt.Errorf("proofHex: expected 256 bytes (snarkjs) or 384 bytes (gnark BSB22), got %d bytes", len(proofBytes))
 	}
+	if isAllZeroBytes(proofBytes) {
+		return req, errors.New("proofHex: trivial all-zero proof rejected")
+	}
 
 	req.RootHex = hex.EncodeToString(rootBytes[:])
 	req.NullifierHashHex = hex.EncodeToString(nullifierBytes[:])
@@ -290,6 +294,14 @@ func parseCanonicalBN254FieldHex(s string) ([32]byte, error) {
 		return [32]byte{}, errors.New("scalar must be strictly less than BN254 Fr modulus R")
 	}
 	return b, nil
+}
+
+func isAllZeroBytes(b []byte) bool {
+	var acc byte
+	for _, v := range b {
+		acc |= v
+	}
+	return acc == 0
 }
 
 func isLikelyGnoAddress(addr string) bool {

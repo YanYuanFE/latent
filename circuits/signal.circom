@@ -5,6 +5,12 @@ include "circomlib/circuits/mux1.circom";
 
 // Latent Signal Circuit (Semaphore-compatible anonymous group membership + signaling)
 //
+// Hash backend note:
+//   This Circom 2 template targets depth-20 Poseidon(2) IMTs (`imt.NewPoseidon(20, 30)` +
+//   custom VK via `signal.CreateGroupWithConfig` exported by `latent vk2gno --from snarkjs`).
+//   The default Onyx testnet realm uses the depth-8 SHA-256 IMT gnark circuit (`cli/internal/gnarkexport`)
+//   for 4.67M-gas on-chain Merkle inserts.
+//
 // Private inputs:
 //   - secret:        user's identity secret in BN254 Fr
 //   - pathElements:  Merkle sibling nodes from leaf to root

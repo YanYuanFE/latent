@@ -3,7 +3,6 @@ import { UserPlus, Check, ShieldAlert, Send, RefreshCw } from "lucide-react";
 import {
   computeMerkleTree,
   deriveSignalCommitment,
-  deriveSignalNullifier,
   randomFieldHex,
   truncateHex,
 } from "../lib/crypto";
@@ -36,6 +35,7 @@ export function SignalView({ prover, account, onConnectWallet }: SignalViewProps
 
   const [commitmentHex, setCommitmentHex] = useState("");
   const [leaves, setLeaves] = useState<string[]>([]);
+  const [hasDemoSeeds, setHasDemoSeeds] = useState(true);
   const [myLeafIndex, setMyLeafIndex] = useState<number | null>(null);
   const [merkleRoot, setMerkleRoot] = useState("");
   const [choice, setChoice] = useState<(typeof POLL_OPTIONS)[number]>("YES");
@@ -248,8 +248,6 @@ Enable Phase II GNOT Transfers? (Group #1)
   - YES: ${tally.YES}
   - NO: ${tally.NO}
   - ABSTAIN: ${tally.ABSTAIN}`;
-
-  void deriveSignalNullifier;
 
   return (
     <div className="space-y-8">
@@ -477,9 +475,29 @@ Enable Phase II GNOT Transfers? (Group #1)
             </div>
 
             <div className="pt-4 border-t border-[rgba(226,234,248,0.08)] space-y-2 text-[13px] font-mono">
-              <div className="flex justify-between">
+              <div className="flex justify-between items-center">
                 <span className="text-[#7d8fa8]">Anonymity set</span>
-                <span className="text-[#f2f5fa] tabular-nums">{leaves.length} members</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[#f2f5fa] tabular-nums">{leaves.length} members</span>
+                  {hasDemoSeeds && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLeaves([]);
+                        setHasDemoSeeds(false);
+                        setMyLeafIndex(null);
+                        setProof(null);
+                        setStatusMsg({
+                          kind: "info",
+                          text: "Cleared local demo leaves. New JoinGroup commitments now build a clean tree.",
+                        });
+                      }}
+                      className="text-[12px] text-[#66b2ff] hover:text-[#f2f5fa] t-ui cursor-pointer"
+                    >
+                      Clear demo seeds
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#7d8fa8]">Current IMT root</span>

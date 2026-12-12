@@ -159,5 +159,8 @@ func parseG2(coords [][]string) (bn254.G2Affine, error) {
 	if !p.IsOnCurve() {
 		return bn254.G2Affine{}, fmt.Errorf("G2 point is not on BN254 curve")
 	}
+	if !p.IsInSubGroup() {
+		return bn254.G2Affine{}, fmt.Errorf("G2 point is not in BN254 prime-order subgroup")
+	}
 	return p, nil
 }

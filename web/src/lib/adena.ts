@@ -46,6 +46,7 @@ export const ONYX_RPC = "https://rpc.onyx.testnets.gno.land:443";
 export const DEPLOYER_NAMESPACE = "g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg";
 export const SIGNAL_PKG_PATH = `gno.land/r/${DEPLOYER_NAMESPACE}/latent/signal`;
 export const POOL_PKG_PATH = `gno.land/r/${DEPLOYER_NAMESPACE}/latent/pool`;
+export const POOL_V2_PKG_PATH = `gno.land/r/${DEPLOYER_NAMESPACE}/latent/pool/v2`;
 
 export function isAdenaInstalled(): boolean {
   return typeof window !== "undefined" && typeof window.adena !== "undefined";

@@ -331,7 +331,10 @@ func EmergencyExitPQ(
 		panic("pool: nullifier already spent")
 	}
 
-	// 1. Verify pure SHA-256 Merkle inclusion against the frozen pool root.
+	// 1. Verify leafIndex bounds and pure SHA-256 Merkle inclusion against the frozen pool root.
+	if leafIndex >= p.Tree.Size() {
+		panic("pool: leafIndex out of bounds")
+	}
 	siblings := mustParseMerklePathHex(merklePathHex, p.Tree.Depth())
 	computedRoot := computeMerkleRootSHA256(commitment, siblings, leafIndex)
 	if computedRoot != p.Tree.Root() {
@@ -373,6 +376,9 @@ func validatePayoutParams(p *ShieldedPool, recipient, relayer address, fee int64
 	}
 	if fee > 0 && !relayer.IsValid() {
 		panic("pool: invalid relayer address for non-zero fee")
+	}
+	if relayer != "" && !relayer.IsValid() {
+		panic("pool: invalid relayer address")
 	}
 }
 

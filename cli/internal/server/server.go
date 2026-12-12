@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -203,8 +204,20 @@ func corsMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+const maxJSONBodyBytes = 1 << 20 // 1 MiB cap on all JSON POST bodies
+
+var reValidGoIdent = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
+
 func (s *ProverServer) handleHealth(w http.ResponseWriter, r *http.Request) {
 	s.mu.RLock()
+	sigConstraints := 825978
+	if s.signal != nil && s.signal.ccs != nil {
+		sigConstraints = s.signal.ccs.GetNbConstraints()
+	}
+	poolConstraints := 825984
+	if s.pool != nil && s.pool.ccs != nil {
+		poolConstraints = s.pool.ccs.GetNbConstraints()
+	}
 	resp := map[string]any{
 		"status":            "ok",
 		"curve":             "BN254",
@@ -213,8 +226,8 @@ func (s *ProverServer) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"poolReady":         s.poolReady,
 		"warming":           s.warming,
 		"error":             s.initErr,
-		"signalConstraints": 825978,
-		"poolConstraints":   825984,
+		"signalConstraints": sigConstraints,
+		"poolConstraints":   poolConstraints,
 		"relayer":           s.relayerStatusMap(),
 	}
 	s.mu.RUnlock()
@@ -232,16 +245,27 @@ func (s *ProverServer) handleVK2Gno(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "POST required")
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	var req vk2gnoRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json: "+err.Error())
 		return
 	}
-	if strings.TrimSpace(req.PkgName) == "" {
+	req.PkgName = strings.TrimSpace(req.PkgName)
+	req.FuncName = strings.TrimSpace(req.FuncName)
+	if req.PkgName == "" {
 		req.PkgName = "verifier"
 	}
-	if strings.TrimSpace(req.FuncName) == "" {
+	if req.FuncName == "" {
 		req.FuncName = "VerifyingKey"
+	}
+	if !reValidGoIdent.MatchString(req.PkgName) {
+		writeErr(w, http.StatusBadRequest, "pkgName must be a valid Go identifier")
+		return
+	}
+	if !reValidGoIdent.MatchString(req.FuncName) {
+		writeErr(w, http.StatusBadRequest, "funcName must be a valid Go identifier")
+		return
 	}
 	gvk, err := snarkjs.ParseVerificationKey([]byte(req.VKJSON))
 	if err != nil {
@@ -279,6 +303,7 @@ func (s *ProverServer) handleProveSignal(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	var req proveSignalRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json: "+err.Error())
@@ -406,6 +431,7 @@ func (s *ProverServer) handleProvePool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	var req provePoolRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json: "+err.Error())

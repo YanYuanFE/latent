@@ -55,6 +55,18 @@ func TestHealthAndVK2GnoEndpoints(t *testing.T) {
 	if !strings.Contains(rec2.Body.String(), "func DemoVK() *groth16.VerifyingKey") {
 		t.Fatalf("unexpected vk2gno body: %s", rec2.Body.String())
 	}
+
+	// 3. POST /api/vk2gno rejects invalid Go identifiers (injection defense)
+	badIdentBody, _ := json.Marshal(vk2gnoRequest{
+		VKJSON:   string(vkJSON),
+		PkgName:  "demo; import \"os\"",
+		FuncName: "DemoVK",
+	})
+	recBadIdent := httptest.NewRecorder()
+	h.ServeHTTP(recBadIdent, httptest.NewRequest(http.MethodPost, "/api/vk2gno", bytes.NewReader(badIdentBody)))
+	if recBadIdent.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid pkgName, got %d", recBadIdent.Code)
+	}
 }
 
 func TestRelayWithdrawValidationAndExecution(t *testing.T) {
@@ -145,6 +157,22 @@ func TestRelayWithdrawValidationAndExecution(t *testing.T) {
 	h.ServeHTTP(recLowFee, httptest.NewRequest(http.MethodPost, "/api/relay/withdraw", bytes.NewReader(lowFeeBody)))
 	if recLowFee.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for fee below minimum, got %d", recLowFee.Code)
+	}
+
+	// 2d-bis. Trivial all-zero proof rejected with 400 before touching gas
+	zeroProofBody, _ := json.Marshal(RelayWithdrawRequest{
+		PoolID:           1,
+		RootHex:          validHex32,
+		NullifierHashHex: validHex32,
+		Recipient:        recipientAddr,
+		Relayer:          relayerAddr,
+		Fee:              10_000,
+		ProofHex:         strings.Repeat("00", 384),
+	})
+	recZeroProof := httptest.NewRecorder()
+	h.ServeHTTP(recZeroProof, httptest.NewRequest(http.MethodPost, "/api/relay/withdraw", bytes.NewReader(zeroProofBody)))
+	if recZeroProof.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for all-zero proof, got %d", recZeroProof.Code)
 	}
 
 	// 2e. Valid request relays cleanly and returns payout split

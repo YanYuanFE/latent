@@ -35,6 +35,7 @@ func (s *ProverServer) handlePQDeriveNote(w http.ResponseWriter, r *http.Request
 		writeErr(w, http.StatusMethodNotAllowed, "POST required")
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	var req pqNoteRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json: "+err.Error())
@@ -81,6 +82,7 @@ func (s *ProverServer) handlePQSignExit(w http.ResponseWriter, r *http.Request) 
 		writeErr(w, http.StatusMethodNotAllowed, "POST required")
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	var req pqExitSignRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json: "+err.Error())
