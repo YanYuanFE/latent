@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Copy, Check, ShieldAlert, RefreshCw, Send } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Copy, Check, ShieldAlert, ShieldCheck, RefreshCw, Send } from "lucide-react";
 import {
   computeMerkleTree,
   derivePoolSecrets,
@@ -15,8 +15,12 @@ import {
   type AdenaAccount,
 } from "../lib/adena";
 import {
+  requestPQDeriveNote,
+  requestPQSignExit,
   requestPoolProof,
   requestRelayWithdraw,
+  type PQExitSignResult,
+  type PQNoteResult,
   type PoolProofResult,
   type ProverHealth,
 } from "../lib/prover";
@@ -31,8 +35,17 @@ interface PoolViewProps {
 const DENOMINATION = 1_000_000;
 
 export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
-  const [mode, setMode] = useState<"deposit" | "withdraw">("deposit");
+  const [mode, setMode] = useState<"deposit" | "withdraw" | "pq">("deposit");
   const [submitting, setSubmitting] = useState(false);
+
+  // Post-Quantum Quantum Sunset Turnstile (WOTS+ dual-hash exit) state
+  const [pqNullifierHex, setPqNullifierHex] = useState(() => randomFieldHex());
+  const [pqEntropyHex, setPqEntropyHex] = useState(() => randomFieldHex());
+  const [pqSkSeedHex, setPqSkSeedHex] = useState(() => randomFieldHex());
+  const [pqPubSeedHex, setPqPubSeedHex] = useState(() => randomFieldHex());
+  const [pqNote, setPqNote] = useState<PQNoteResult | null>(null);
+  const [pqExit, setPqExit] = useState<PQExitSignResult | null>(null);
+  const [pqWorking, setPqWorking] = useState(false);
 
   const [nullifierHex, setNullifierHex] = useState(() => randomFieldHex());
   const [secretHex, setSecretHex] = useState(() => randomFieldHex());
@@ -364,6 +377,75 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
     }
   };
 
+  const handleDerivePQNote = async () => {
+    if (!prover.online) {
+      setStatusMsg({
+        kind: "err",
+        text: "Local latent server is offline. Start `latent serve` to derive dual-hash WOTS+ keys.",
+      });
+      return;
+    }
+    setPqWorking(true);
+    setStatusMsg(null);
+    try {
+      const res = await requestPQDeriveNote({
+        nullifierHex: pqNullifierHex,
+        noteEntropyHex: pqEntropyHex,
+        skSeedHex: pqSkSeedHex,
+        pubSeedHex: pqPubSeedHex,
+      });
+      setPqNote(res);
+      setPqExit(null);
+      setStatusMsg({
+        kind: "ok",
+        text: "Derived PQ-ready commitment = SHA256_253(nullifier, SHA256_253(entropy, WOTS+ PKHash)).",
+      });
+    } catch (err) {
+      setStatusMsg({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to derive PQ note.",
+      });
+    } finally {
+      setPqWorking(false);
+    }
+  };
+
+  const handleSignPQExit = async () => {
+    if (!prover.online || !pqNote) return;
+    setPqWorking(true);
+    setStatusMsg(null);
+    try {
+      const pqLeaves = leaves.includes(pqNote.commitmentHex)
+        ? leaves
+        : [...leaves, pqNote.commitmentHex];
+      const leafIdx = pqLeaves.indexOf(pqNote.commitmentHex);
+      const res = await requestPQSignExit({
+        poolId: 2,
+        nullifierHex: pqNullifierHex,
+        noteEntropyHex: pqEntropyHex,
+        skSeedHex: pqSkSeedHex,
+        pubSeedHex: pqPubSeedHex,
+        leavesHex: pqLeaves,
+        leafIndex: leafIdx,
+        recipient: recipient.trim(),
+        relayer: relayer.trim(),
+        fee,
+      });
+      setPqExit(res);
+      setStatusMsg({
+        kind: "ok",
+        text: `Signed 2,144-byte dual-hash (SHA-256 + Keccak-256) WOTS+ emergency exit verified locally. Zero BN254 or secp256k1 required.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to sign WOTS+ exit.",
+      });
+    } finally {
+      setPqWorking(false);
+    }
+  };
+
   const gnokeyCmd = proof
     ? buildGnokeyCallCommand({
         pkgPath: POOL_PKG_PATH,
@@ -436,6 +518,18 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
                 <ArrowUpFromLine className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Withdraw
               </button>
+              <button
+                type="button"
+                onClick={() => setMode("pq")}
+                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-[7px] text-[13px] font-medium t-ui cursor-pointer ${
+                  mode === "pq"
+                    ? "bg-[#1b273d] text-[#f2f5fa]"
+                    : "text-[#9fb0c9] hover:text-[#f2f5fa]"
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                PQ Sunset Exit
+              </button>
             </div>
 
             {mode === "deposit" ? (
@@ -498,7 +592,7 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
                       : "Connect Adena wallet to deposit"}
                 </button>
               </div>
-            ) : (
+            ) : mode === "withdraw" ? (
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-1.5 text-[13px]">
@@ -632,6 +726,108 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
                     </>
                   )}
                 </div>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <div className="text-[13px] text-[#9fb0c9] leading-relaxed">
+                  LAWS-aligned Quantum Sunset Turnstile (Pool v2). If BN254 is threatened, Groth16
+                  withdrawals freeze and depositors exit via pure SHA-256 Merkle inclusion plus a
+                  2,144-byte dual-hash (SHA-256 + Keccak-256) WOTS+ signature bound to recipient and
+                  relayer fee.
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[13px] text-[#9fb0c9] mb-1.5">
+                      Recovery recipient address
+                    </label>
+                    <input
+                      type="text"
+                      value={recipient}
+                      onChange={(e) => setRecipient(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-[8px] bg-[#070b12] hairline text-[13px] font-mono text-[#f2f5fa] focus:outline-none focus:border-[#4c9aff]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[13px] text-[#9fb0c9] mb-1.5">
+                      Relayer address (fee {fee.toLocaleString()} ugnot)
+                    </label>
+                    <input
+                      type="text"
+                      value={relayer}
+                      onChange={(e) => setRelayer(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-[8px] bg-[#070b12] hairline text-[13px] font-mono text-[#f2f5fa] focus:outline-none focus:border-[#4c9aff]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPqNullifierHex(randomFieldHex());
+                      setPqEntropyHex(randomFieldHex());
+                      setPqSkSeedHex(randomFieldHex());
+                      setPqPubSeedHex(randomFieldHex());
+                      setPqNote(null);
+                      setPqExit(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] text-[13px] font-medium bg-[#141d2e] text-[#9fb0c9] hairline hover:text-[#f2f5fa] t-ui cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Fresh PQ seeds
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDerivePQNote}
+                    disabled={pqWorking}
+                    className="px-4 py-2 rounded-[8px] text-[13px] font-medium bg-[#4c9aff] text-[#070b12] hover:bg-[#66b2ff] disabled:opacity-40 t-ui cursor-pointer"
+                  >
+                    {pqWorking ? "Deriving..." : "Derive PQ-ready note"}
+                  </button>
+                  {pqNote && (
+                    <button
+                      type="button"
+                      onClick={handleSignPQExit}
+                      disabled={pqWorking}
+                      className="px-4 py-2 rounded-[8px] text-[13px] font-medium bg-[#f2f5fa] text-[#070b12] hover:bg-[#dce4f0] disabled:opacity-40 t-ui cursor-pointer"
+                    >
+                      Sign WOTS+ EmergencyExitPQ
+                    </button>
+                  )}
+                </div>
+
+                {pqNote && (
+                  <div className="p-4 rounded-[8px] bg-[#070b12] hairline space-y-2 font-mono text-[12px]">
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#7d8fa8]">WOTS+ PKHash (SHA256+Keccak256)</span>
+                      <span className="text-[#44b883]">0x{truncateHex(pqNote.pqPKHashHex, 12, 8)}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#7d8fa8]">Bound secret = SHA256_253(entropy, pk)</span>
+                      <span className="text-[#9fb0c9]">0x{truncateHex(pqNote.secretHex, 12, 8)}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#7d8fa8]">Deposit leaf commitment</span>
+                      <span className="text-[#f2f5fa]">0x{truncateHex(pqNote.commitmentHex, 12, 8)}</span>
+                    </div>
+                  </div>
+                )}
+
+                {pqExit && (
+                  <div className="p-4 rounded-[8px] bg-[#070b12] hairline space-y-2.5 font-mono text-[12px]">
+                    <div className="flex items-center justify-between text-[#44b883]">
+                      <span>WOTS+ dual-hash signature verified ({pqExit.sigBytes} bytes)</span>
+                      <span>0 BN254 / 0 secp256k1</span>
+                    </div>
+                    <div className="text-[#7d8fa8] break-all">
+                      Exit message: <span className="text-[#9fb0c9]">{pqExit.exitMessage}</span>
+                    </div>
+                    <div className="text-[#7d8fa8] break-all">
+                      Signature prefix: <span className="text-[#f2f5fa]">0x{pqExit.wotsSigHex.slice(0, 64)}...</span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

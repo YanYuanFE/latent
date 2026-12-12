@@ -24,6 +24,7 @@ import (
 	"github.com/latent-zk/latent/cli/internal/gnarkexport"
 	"github.com/latent-zk/latent/cli/internal/server"
 	"github.com/latent-zk/latent/cli/internal/snarkjs"
+	"github.com/latent-zk/latent/cli/internal/wots"
 )
 
 func main() {
@@ -40,6 +41,8 @@ func main() {
 		runGenVectors(os.Args[2:])
 	case "serve":
 		runServe(os.Args[2:])
+	case "pq-exit":
+		runPQExit(os.Args[2:])
 	default:
 		usage()
 		os.Exit(1)
@@ -53,7 +56,8 @@ Usage:
   latent vk2gno      --from <snarkjs|gnark> --in <vk-file> --out <file.gno> --pkg <pkg> [--func VerifyingKey]
   latent proof2hex   --in <proof.json>
   latent gen-vectors --gno-dir <path/to/latent/gno>
-  latent serve       [--addr 127.0.0.1:8787] [--cache .latent-cache] [--relay-key <gnokey-name>]`)
+  latent serve       [--addr 127.0.0.1:8787] [--cache .latent-cache] [--relay-key <gnokey-name>]
+  latent pq-exit     --pool <id> --recipient <g1...> [--relayer <g1...>] [--fee 10000]`)
 }
 
 func runServe(args []string) {
@@ -93,6 +97,52 @@ func envOrDefault(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func runPQExit(args []string) {
+	fs := flag.NewFlagSet("pq-exit", flag.ExitOnError)
+	poolID := fs.Uint64("pool", 2, "target pool ID on r/.../latent/pool/v2")
+	recipient := fs.String("recipient", "g1wfjkx6tsd9jkuap3ta047h6lta047h6lkk20gv", "post-quantum recovery recipient address")
+	relayer := fs.String("relayer", "g1wdjkuer9wgc47h6lta047h6lta047h6l56jtjc", "relayer address")
+	fee := fs.Int64("fee", 10000, "relayer fee in ugnot")
+	seedByte := fs.Uint("seed", 0x55, "deterministic demo seed byte (for reproducible test vectors)")
+	_ = fs.Parse(args)
+
+	var nullifier, noteEntropy, skSeed, pubSeed [32]byte
+	nullifier[31] = byte(*seedByte)
+	noteEntropy[31] = byte(*seedByte + 0x22)
+	skSeed[31] = byte(*seedByte + 0x55)
+	pubSeed[31] = byte(*seedByte + 0x66)
+
+	pqPKHash := wots.DerivePublicKeyHash(skSeed, pubSeed)
+	secret := gnarkexport.HashSHA256Field(noteEntropy, pqPKHash)
+	commitment := gnarkexport.HashSHA256Field(nullifier, secret)
+	var one32 [32]byte
+	one32[31] = 1
+	nullifierHash := gnarkexport.HashSHA256Field(nullifier, one32)
+	nulHashHex := hex.EncodeToString(nullifierHash[:])
+
+	zeros := gnarkexport.ComputeSHA256ZeroHashes(gnarkexport.DefaultCircuitDepth)
+	var pathRaw []byte
+	for i := 0; i < gnarkexport.DefaultCircuitDepth; i++ {
+		pathRaw = append(pathRaw, zeros[i][:]...)
+	}
+
+	exitMsg := wots.ExitMessagePQ(*poolID, nulHashHex, *recipient, *relayer, *fee)
+	sig := wots.Sign(skSeed, pubSeed, exitMsg)
+	if !wots.Verify(pqPKHash, pubSeed, exitMsg, sig) {
+		fatalf("internal WOTS+ self-verification failed")
+	}
+
+	fmt.Printf("POOL_ID=%d\n", *poolID)
+	fmt.Printf("COMMITMENT_HEX=%s\n", hex.EncodeToString(commitment[:]))
+	fmt.Printf("NULLIFIER_HEX=%s\n", hex.EncodeToString(nullifier[:]))
+	fmt.Printf("NULLIFIER_HASH_HEX=%s\n", nulHashHex)
+	fmt.Printf("NOTE_ENTROPY_HEX=%s\n", hex.EncodeToString(noteEntropy[:]))
+	fmt.Printf("PQ_PUB_SEED_HEX=%s\n", hex.EncodeToString(pubSeed[:]))
+	fmt.Printf("PQ_PK_HASH_HEX=%s\n", hex.EncodeToString(pqPKHash[:]))
+	fmt.Printf("MERKLE_PATH_HEX=%s\n", hex.EncodeToString(pathRaw))
+	fmt.Printf("WOTS_SIG_HEX=%s\n", hex.EncodeToString(sig))
 }
 
 func runVK2Gno(args []string) {

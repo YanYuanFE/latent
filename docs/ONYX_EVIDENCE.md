@@ -69,6 +69,11 @@ Every transaction below executed real BN254 pairing verification (`crypto/bn254.
 | `r/.../latent/signal` | `TestAdversarialSignalSecuritySuite` | PASS | `41,526,805` |
 | `r/.../latent/pool` | `TestEndToEndShieldedDepositAndWithdraw` | PASS | `29,314,889` |
 | `r/.../latent/pool` | `TestAdversarialPoolSecuritySuite` | PASS | `67,158,879` |
+| `p/.../latent/wots` | `TestWOTSDualHashSignAndVerify` | PASS | `58,353,422` *(derive + sign + verify)* |
+| `p/.../latent/wots` | `TestWOTSAdversarialRejections` | PASS | `101,891,160` |
+| `r/.../latent/pool/v2` | `TestV2Groth16ShieldedWithdraw` | PASS | `14,465,587` |
+| `r/.../latent/pool/v2` | `TestQuantumSunsetTurnstileAndWOTSExit` | PASS | `246,355,888` |
+| `r/.../latent/pool/v2` | `TestCrossEraDoubleSpendBlocked` | PASS | `7,283,223` |
 
 ---
 
@@ -95,6 +100,12 @@ All 17 adversarial vectors below are automated in `./scripts/test-gno.sh` and `c
 | 15 | Non-canonical nullifier scalar (`>= R`) | `r/latent/signal` | Strict `field.IsCanonicalBytes` check | Aborts |
 | 16 | Cross-poll / cross-group proof replay | `r/latent/signal` | Domain-separated scope `latent-signal:group:<gid>:poll:<pid>` | Aborts |
 | 17 | Relayer griefing (low fee / wrong relayer / `>= R` scalar) | `cli/internal/server` | Pre-broadcast validator in `/api/relay/withdraw` + serialized broadcast mutex | HTTP `400` rejected before touching gas |
+| 18 | Unauthorized Quantum Sunset trigger | `r/latent/pool/v2` | Guardian check (`cur.Previous().Address() == p.Guardian`) | Aborts |
+| 19 | `EmergencyExitPQ` invoked before Quantum Sunset | `r/latent/pool/v2` | Turnstile state gate (`p.QuantumSunset == true`) | Aborts |
+| 20 | BN254 Groth16 withdrawal after Quantum Sunset | `r/latent/pool/v2` | One-way circuit breaker freezes `Withdraw` & `Deposit` | Aborts (`use EmergencyExitPQ`) |
+| 21 | Mempool recipient front-run during PQ exit | `r/latent/pool/v2` + `p/latent/wots` | 2,144-byte dual-hash (`SHA-256 + Keccak-256`) WOTS+ signature over exit payload | Aborts (`invalid post-quantum WOTS+ exit signature`) |
+| 22 | Fee inflation / bad Merkle path during PQ exit | `r/latent/pool/v2` + `p/latent/wots` | WOTS+ signature + pure SHA-256 Merkle inclusion check | Aborts |
+| 23 | Cross-era double spend (`Groth16` pre-sunset -> `EmergencyExitPQ` post-sunset) | `r/latent/pool/v2` | Shared `p.Nullifiers` set (`SHA256_253(nullifier, 1)`) | Aborts (`nullifier already spent`) |
 
 ---
 
@@ -112,7 +123,19 @@ A shielded pool only provides end-to-end withdrawal privacy if a brand-new `0 GN
 
 ---
 
-## 6. Reproducibility & Disclosures
+## 6. Post-Quantum Defense-in-Depth (`p/latent/wots` & `r/latent/pool/v2`)
+
+Shielded pools face two distinct quantum risks: **retrospective privacy loss** ("Harvest Now, Decrypt Later") and **soundness forgery** (Shor's algorithm breaking BN254 Groth16 to counterfeit withdrawals).
+
+1. **Retrospective Privacy (Already Quantum-Resistant)**: Latent's Groth16 proofs are information-theoretically (perfectly) zero-knowledge, and leaf commitments + IMT internal nodes use native `SHA-256` (~126-bit Grover resistance).
+2. **Quantum Counterfeiting Defense (Gno.land `LAWS.md` Quantum Sunset Turnstile)**:
+   - **`p/latent/wots`**: Pure-Gno Winternitz One-Time Signatures (`w=16`, 67 chains, **2,144-byte signature**, **32-byte public key hash**) hardened with alternating `crypto/sha256` + `crypto/keccak256` chain steps and a dual-family root commitment. Bit-for-bit parity verified between Go (`cli/internal/wots`) and GnoVM (`p/.../latent/wots`).
+   - **Privacy-Preserving Note Binding**: Deposits hide the WOTS+ public key inside two SHA-256 layers: `secret = SHA256_253(noteEntropy, pqPKHash)` and `commitment = SHA256_253(nullifier, secret)`. Zero extra Groth16 circuit constraints in normal mode.
+   - **One-Way Circuit Breaker (`ActivateQuantumSunset`)**: Freezes `Deposit` and BN254 `Withdraw`, unlocking `EmergencyExitPQ` (pure SHA-256 Merkle inclusion + WOTS+ dual-hash signature — zero BN254, zero secp256k1). Both eras share `p.Nullifiers`, preventing cross-era double spends.
+
+---
+
+## 7. Reproducibility & Disclosures
 
 ### Reproduce All Verification Suites Locally
 ```bash

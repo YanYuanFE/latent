@@ -25,6 +25,7 @@ Gno.land (`v1.8.0-rc.1` / `onyx-1`) ships native EIP-196/197 `crypto/bn254` pair
 - **`latent/groth16`**: Universal BN254 Groth16 verifier using native `crypto/bn254.PairingCheck` with:
   - **Dual proof support**: 256-byte `snarkjs`/Circom proofs AND 384-byte `gnark` BSB22 Pedersen-committed proofs.
   - **Strict `< R` malleability guard**: rejects aliased scalars (`x + R`) before `bn254.G1Mul`.
+- **`latent/wots`** *(Gno `LAWS.md`-aligned Post-Quantum Defense)*: Pure-Gno dual-hash (`crypto/sha256` + `crypto/keccak256`) Winternitz One-Time Signatures (`w=16`, 67 chains, **2,144-byte signature**, 32-byte compact public key hash, zero elliptic curves).
 
 ### Layer 2 — Developer CLI, Local BN254 Prover & Zero-Trust Gasless Relayer (`cli/`)
 - **`latent vk2gno --from <snarkjs|gnark>`**: Compiles Circom `verification_key.json` or Go `gnark` `.vk` artifacts directly into importable `.gno` files with EIP-197 G2 coordinate ordering.
@@ -32,10 +33,11 @@ Gno.land (`v1.8.0-rc.1` / `onyx-1`) ships native EIP-196/197 `crypto/bn254` pair
 - **`latent serve`**: Local BN254 prover API (`/api/prove/signal`, `/api/prove/pool`, `/api/vk2gno`) plus a **zero-trust gasless withdrawal relayer** (`/api/relay/withdraw`, `/api/relay/status`) that receives only public proofs and broadcasts `pool.Withdraw` on Onyx so brand-new `0 GNOT` addresses can receive shielded funds without connecting a wallet.
 
 ### Layer 3 — Live Privacy Realms (`gno.land/r/.../latent/*`)
-- **`latent/pool` (Shielded 1 GNOT Pool)**:
+- **`latent/pool` & `latent/pool/v2` (Shielded 1 GNOT Pool + LAWS Quantum Sunset Turnstile)**:
   - Fixed-denomination `1,000,000 ugnot` deposits gated by `cur.Previous().IsUserCall()` to prevent contract/reentrant deposit spoofing.
   - Groth16 withdrawal proofs quadratically bind `recipient`, `relayer`, and `fee` so front-runners or malicious relayers cannot alter payouts.
   - Strict Checks-Effects-Interactions nullifier spend map before `BankerTypeRealmSend` payout split.
+  - **Post-Quantum Turnstile (`pool/v2`)**: Notes privately commit a dual-hash WOTS+ key (`secret = SHA256_253(noteEntropy, pqPKHash)`). Under a demonstrated BN254 quantum threat, `ActivateQuantumSunset` permanently freezes Groth16 withdrawals (blocking Shor counterfeiting) and unlocks `EmergencyExitPQ` — 100% pure SHA-256 Merkle + WOTS+ dual-hash recovery with shared cross-era nullifiers and zero elliptic-curve dependence.
 - **`latent/signal` (Anonymous Group Signaling & Private Voting)**:
   - Trustless on-chain group membership via `latent/imt`, domain-separated scope nullifiers (`latent-signal:group:<gid>:poll:<pid>`), and native `gnoweb` `Render()` dashboard.
 
@@ -73,8 +75,8 @@ Live `pool.Withdraw` verified balances on Onyx:
 
 ## 4. Security & Testing Verification
 
-- **13/13 GnoVM tests passing** across all 6 packages/realms (`./scripts/test-gno.sh`).
-- **17 adversarial attack vectors verified** (see `docs/ONYX_EVIDENCE.md`): non-EOA `Deposit` blocked by `IsUserCall()`, wrong denomination, duplicate commitments, recipient front-run swap, relayer address swap, relayer fee inflation, out-of-bounds fee, unknown Merkle root, BN254 scalar malleability (`>= R`), 1-bit proof corruption, double-spend nullifier replay, tampered vote choice, cross-poll proof replay, and relayer pre-broadcast griefing checks.
+- **18/18 GnoVM tests passing** across all 8 packages/realms (`./scripts/test-gno.sh`) + **4/4 Go test suites passing** (including bit-for-bit Go/Gno WOTS+ parity).
+- **23 adversarial attack vectors verified** (see `docs/ONYX_EVIDENCE.md`): non-EOA `Deposit` blocked by `IsUserCall()`, wrong denomination, duplicate commitments, recipient front-run swap, relayer address swap, relayer fee inflation, out-of-bounds fee, unknown Merkle root, BN254 scalar malleability (`>= R`), 1-bit proof corruption, double-spend nullifier replay, tampered vote choice, cross-poll proof replay, relayer pre-broadcast griefing checks, unauthorized Quantum Sunset activation, Groth16 withdrawal after sunset freeze, WOTS+ mempool recipient/fee front-run during PQ exit, and cross-era (`Groth16 -> PQ exit`) double-spend replay.
 - **Full evidence & machine-readable receipts**: `docs/ONYX_EVIDENCE.md` and `docs/onyx-receipts.json`.
 
 ---

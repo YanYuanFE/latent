@@ -185,6 +185,8 @@ func (s *ProverServer) Handler() http.Handler {
 	mux.HandleFunc("/api/prove/pool", s.handleProvePool)
 	mux.HandleFunc("/api/relay/status", s.handleRelayStatus)
 	mux.HandleFunc("/api/relay/withdraw", s.handleRelayWithdraw)
+	mux.HandleFunc("/api/pq/note", s.handlePQDeriveNote)
+	mux.HandleFunc("/api/pq/sign-exit", s.handlePQSignExit)
 	return corsMiddleware(mux)
 }
 

@@ -8,14 +8,15 @@ Instead of relying on centralized off-chain coprocessors, Latent leverages GnoVM
   - `gno.land/p/latent/field`: BN254 scalar field ($F_r$) arithmetic (`[4]uint64` Montgomery form — zero `math/big` dependency).
   - `gno.land/p/latent/poseidon`: `circomlib`-compatible **Poseidon(2)** ZK-friendly hash in pure Gno.
   - `gno.land/p/latent/imt`: **Incremental Merkle Tree** with $O(\text{depth})$ storage footprint (minimizing Gno Storage Deposit) and rolling root history.
-  - `gno.land/p/latent/groth16`: **Universal BN254 Groth16 Verifier** built on native `crypto/bn254` with strict scalar `< R` malleability protection.
+  - `gno.land/p/latent/groth16`: **Universal BN254 Groth16 Verifier** built on native `crypto/bn254` with strict scalar `< R` malleability protection (supports both 256B `snarkjs` and 384B `gnark` BSB22 proofs).
+  - `gno.land/p/latent/wots`: **Post-Quantum Dual-Hash WOTS+** (`crypto/sha256` + `crypto/keccak256`, 2,144-byte signature, zero elliptic curves) aligned with Gno.land's `docs/LAWS.md` Quantum Proof Roadmap.
 - **Layer 2 — Developer Tooling, Local Prover & Gasless Relayer (`cli/`)**
   - `latent vk2gno`: CLI code generator that converts **Circom / snarkjs** (`verification_key.json`) and **Go `gnark`** verifying keys directly into importable `.gno` files (the Gno equivalent of `snarkjs zkey export solidityverifier`).
   - `latent gen-vectors`: Generates real 825k-constraint BN254 Groth16 proofs (`gnark` BSB22) and Gno test vectors for end-to-end verification.
   - `latent serve`: Local BN254 prover API (`/api/prove/signal`, `/api/prove/pool`, `/api/vk2gno`) plus a **zero-trust gasless withdrawal relayer** (`/api/relay/withdraw`, `/api/relay/status`) so fresh `0 GNOT` addresses can receive shielded withdrawals without paying gas.
 - **Layer 3 — Privacy Protocol Realms (`/r/latent/...`)**
   - **Latent Signal (`gno.land/r/latent/signal`)**: Semaphore-style anonymous group membership & signaling / privacy-preserving voting realm (with native `gnoweb` `Render()` dashboard).
-  - **Latent Pool (`gno.land/r/latent/pool`)**: Shielded `ugnot` asset pool supporting fixed-denomination deposits, Groth16 zero-knowledge withdrawals, nullifier double-spend prevention, and permissionless Relayer fee binding.
+  - **Latent Pool & Pool v2 (`gno.land/r/latent/pool`, `.../pool/v2`)**: Shielded `ugnot` asset pool supporting fixed-denomination deposits, Groth16 zero-knowledge withdrawals, nullifier double-spend prevention, permissionless Relayer fee binding, and a **LAWS-aligned Quantum Sunset Turnstile** (`ActivateQuantumSunset` + pure SHA-256 / WOTS+ `EmergencyExitPQ` with shared cross-era nullifiers).
 - **Layer 4 — Circom Circuits (`circuits/`)**
   - Browser-ready Circom 2 circuits (`signal.circom`, `pool.circom`) compatible with `snarkjs` WASM proving (<1.5s client-side proving).
 

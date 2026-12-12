@@ -41,11 +41,14 @@ deploy_pkg "gno.land/p/$NAMESPACE/latent/field"    "$GNO_ROOT/p/$NAMESPACE/laten
 deploy_pkg "gno.land/p/$NAMESPACE/latent/poseidon" "$GNO_ROOT/p/$NAMESPACE/latent/poseidon"
 deploy_pkg "gno.land/p/$NAMESPACE/latent/imt"      "$GNO_ROOT/p/$NAMESPACE/latent/imt"
 deploy_pkg "gno.land/p/$NAMESPACE/latent/groth16"  "$GNO_ROOT/p/$NAMESPACE/latent/groth16"
+deploy_pkg "gno.land/p/$NAMESPACE/latent/wots"     "$GNO_ROOT/p/$NAMESPACE/latent/wots"
 
 # 2. Layer 3 Privacy Realms
 deploy_pkg "gno.land/r/$NAMESPACE/latent/signal"   "$GNO_ROOT/r/$NAMESPACE/latent/signal"
 deploy_pkg "gno.land/r/$NAMESPACE/latent/pool"     "$GNO_ROOT/r/$NAMESPACE/latent/pool"
+deploy_pkg "gno.land/r/$NAMESPACE/latent/pool/v2"  "$GNO_ROOT/r/$NAMESPACE/latent/pool/v2"
 
 echo "Done! Inspect your deployed realms on Onyx gnoweb:"
 echo "  https://onyx.testnets.gno.land/r/$NAMESPACE/latent/signal"
 echo "  https://onyx.testnets.gno.land/r/$NAMESPACE/latent/pool"
+echo "  https://onyx.testnets.gno.land/r/$NAMESPACE/latent/pool/v2"

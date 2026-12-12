@@ -40,6 +40,28 @@ export interface RelayWithdrawResult {
   explorerUrl: string;
 }
 
+export interface PQNoteResult {
+  pqPKHashHex: string;
+  secretHex: string;
+  commitmentHex: string;
+  nullifierHashHex: string;
+}
+
+export interface PQExitSignResult {
+  verified: boolean;
+  sigBytes: number;
+  poolId: number;
+  leafIndex: number;
+  rootHex: string;
+  commitmentHex: string;
+  nullifierHashHex: string;
+  pqPKHashHex: string;
+  pqPubSeedHex: string;
+  merklePathHex: string;
+  wotsSigHex: string;
+  exitMessage: string;
+}
+
 export interface SignalProofResult {
   verified: boolean;
   proveMs: number;
@@ -178,6 +200,48 @@ export async function requestRelayWithdraw(payload: {
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || `Relayer returned HTTP ${res.status}`);
+  }
+  return data;
+}
+
+export async function requestPQDeriveNote(payload: {
+  nullifierHex: string;
+  noteEntropyHex: string;
+  skSeedHex: string;
+  pubSeedHex: string;
+}): Promise<PQNoteResult> {
+  const res = await fetch(`${API_BASE}/api/pq/note`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `PQ note derivation returned HTTP ${res.status}`);
+  }
+  return data;
+}
+
+export async function requestPQSignExit(payload: {
+  poolId: number;
+  nullifierHex: string;
+  noteEntropyHex: string;
+  skSeedHex: string;
+  pubSeedHex: string;
+  leavesHex: string[];
+  leafIndex: number;
+  recipient: string;
+  relayer: string;
+  fee: number;
+}): Promise<PQExitSignResult> {
+  const res = await fetch(`${API_BASE}/api/pq/sign-exit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `PQ WOTS+ signer returned HTTP ${res.status}`);
   }
   return data;
 }
