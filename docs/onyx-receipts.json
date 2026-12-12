@@ -1,0 +1,102 @@
+{
+  "project": "Latent",
+  "chainId": "onyx-1",
+  "rpcRemote": "https://rpc.onyx.testnets.gno.land:443",
+  "gnoVersion": "v1.8.0-rc.1",
+  "gnoCommit": "fc79041f4",
+  "blockMaxGas": 3000000000,
+  "deployerNamespace": "g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg",
+  "deployments": [
+    {
+      "layer": "p",
+      "name": "field",
+      "pkgPath": "gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/field",
+      "blockHeight": 1494040,
+      "gnowebUrl": "https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/field"
+    },
+    {
+      "layer": "p",
+      "name": "poseidon",
+      "pkgPath": "gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/poseidon",
+      "blockHeight": 1494042,
+      "gnowebUrl": "https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/poseidon"
+    },
+    {
+      "layer": "p",
+      "name": "imt",
+      "pkgPath": "gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/imt",
+      "blockHeight": 1494044,
+      "gnowebUrl": "https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/imt"
+    },
+    {
+      "layer": "p",
+      "name": "groth16",
+      "pkgPath": "gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16",
+      "blockHeight": 1494046,
+      "gnowebUrl": "https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16"
+    },
+    {
+      "layer": "r",
+      "name": "signal",
+      "pkgPath": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal",
+      "blockHeight": 1494047,
+      "gnowebUrl": "https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal"
+    },
+    {
+      "layer": "r",
+      "name": "pool",
+      "pkgPath": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool",
+      "blockHeight": 1494049,
+      "gnowebUrl": "https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool"
+    }
+  ],
+  "liveTransactions": [
+    {
+      "label": "Anonymous Vote (SignalCircuit, 825,978 constraints)",
+      "realm": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal",
+      "func": "Vote",
+      "blockHeight": 1494083,
+      "txHash": "oIVuUFgm55HyJilu8iPUtG0rVBVGIJT6b42u5bSt2Ck=",
+      "gasUsed": 18538750,
+      "percentOfBlockCap": 0.62,
+      "storageDelta": "+188B"
+    },
+    {
+      "label": "Shielded 1 GNOT Deposit",
+      "realm": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool",
+      "func": "Deposit",
+      "blockHeight": 1494085,
+      "txHash": "VnuaXzSTw3Nd8NxDNoY37KAaqa5rClTysRqnfzVMrS0=",
+      "gasUsed": 8800781,
+      "percentOfBlockCap": 0.29,
+      "storageDelta": "+219B",
+      "sent": "1000000ugnot"
+    },
+    {
+      "label": "Shielded Withdrawal + Relayer Fee (PoolCircuit, 825,984 constraints)",
+      "realm": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool",
+      "func": "Withdraw",
+      "blockHeight": 1494087,
+      "txHash": "dRu6IZt2WL120A+tyxDY2/Vx2XqO75DJYe0+okxib74=",
+      "gasUsed": 19807185,
+      "percentOfBlockCap": 0.66,
+      "storageDelta": "+173B",
+      "verifiedPayouts": {
+        "recipient": {
+          "address": "g1wfjkx6tsd9jkuap3ta047h6lta047h6lkk20gv",
+          "amountUgnot": 990000
+        },
+        "relayer": {
+          "address": "g1wdjkuer9wgc47h6lta047h6lta047h6l56jtjc",
+          "amountUgnot": 10000
+        }
+      }
+    }
+  ],
+  "benchmarks": {
+    "imtSha256Depth20InsertGas": 4674056,
+    "imtSha256Depth20PercentBlockCap": 0.16,
+    "gnoTestsPassed": 13,
+    "adversarialSecurityVectorsVerified": 17
+  }
+}

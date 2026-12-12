@@ -1,0 +1,13 @@
+node_modules/
+web/dist/
+bin/
+.latent-cache/
+.DS_Store
+circuits/build/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+*.key
+*.zkey
+*.ptau

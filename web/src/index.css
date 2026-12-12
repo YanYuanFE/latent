@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #070b12;
+  --color-surface-1: #0d1320;
+  --color-surface-2: #141d2e;
+  --color-surface-3: #1b273d;
+
+  --color-ink-primary: #f2f5fa;
+  --color-ink-secondary: #9fb0c9;
+  --color-ink-muted: #7d8fa8;
+
+  --color-accent: #4c9aff;
+  --color-accent-ink: #66b2ff;
+  --color-verified: #44b883;
+  --color-rejected: #e06c6c;
+}
+
+:root {
+  --text-heading: 1.75rem;
+  --text-body: 0.9375rem;
+  --text-sm: 0.8125rem;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hairline {
+  border: 1px solid rgba(226, 234, 248, 0.09);
+}
+
+.hairline-strong {
+  border: 1px solid rgba(226, 234, 248, 0.16);
+}
+
+.t-ui {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out);
+}
+
+@keyframes heroReveal {
+  from {
+    opacity: 0.82;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-reveal {
+  animation: heroReveal 520ms var(--ease-out) both;
+}
+
+.hero-reveal-delay {
+  animation: heroReveal 560ms var(--ease-out) 90ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-reveal,
+  .hero-reveal-delay {
+    animation: none;
+  }
+  .t-ui {
+    transition-duration: 0ms;
+  }
+}
