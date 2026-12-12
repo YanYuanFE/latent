@@ -106,7 +106,7 @@ const API_BASE = "";
 export async function fetchProverHealth(): Promise<ProverHealth> {
   try {
     const res = await fetch(`${API_BASE}/api/health`, {
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
