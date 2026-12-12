@@ -1,4 +1,21 @@
-# Latent — Zero-Knowledge Privacy Infrastructure for Gno.land
+<p align="center">
+  <img src="./brand/latent-favicon.svg" alt="Latent Logo" width="88" height="88" />
+</p>
+
+<h1 align="center">Latent</h1>
+
+<p align="center">
+  <strong>Zero-Knowledge Privacy Infrastructure, Shielded Pools &amp; LAWS-Aligned Post-Quantum Recovery for Gno.land</strong>
+</p>
+
+<p align="center">
+  <a href="./docs/ONYX_EVIDENCE.md">Onyx Verification Report</a> ·
+  <a href="./docs/onyx-receipts.json">Live Receipts JSON</a> ·
+  <a href="./ARCHITECTURE.md">Architecture</a> ·
+  <a href="./brand/latent-logo-sheet.png">Brand Sheet</a>
+</p>
+
+---
 
 **Latent** is a modular, zero-trust Zero-Knowledge (ZK) privacy infrastructure built natively for **Gno.land** (`v1.8.0-rc.1` / Onyx Testnet & `gnoland-1`).
 
