@@ -12,7 +12,12 @@ import {
   SIGNAL_PKG_PATH,
   type AdenaAccount,
 } from "../lib/adena";
-import { requestSignalProof, type ProverHealth, type SignalProofResult } from "../lib/prover";
+import {
+  fetchOnyxChainState,
+  requestSignalProof,
+  type ProverHealth,
+  type SignalProofResult,
+} from "../lib/prover";
 import { ProofPlate } from "../components/ProofPlate";
 
 interface SignalViewProps {
@@ -35,11 +40,11 @@ export function SignalView({ prover, account, onConnectWallet }: SignalViewProps
 
   const [commitmentHex, setCommitmentHex] = useState("");
   const [leaves, setLeaves] = useState<string[]>([]);
-  const [hasDemoSeeds, setHasDemoSeeds] = useState(true);
+  const [syncingChain, setSyncingChain] = useState(false);
   const [myLeafIndex, setMyLeafIndex] = useState<number | null>(null);
   const [merkleRoot, setMerkleRoot] = useState("");
   const [choice, setChoice] = useState<(typeof POLL_OPTIONS)[number]>("YES");
-  const [tally, setTally] = useState<Record<string, number>>({ YES: 2, NO: 1, ABSTAIN: 0 });
+  const [tally, setTally] = useState<Record<string, number>>({ YES: 0, NO: 0, ABSTAIN: 0 });
   const [spentNullifiers, setSpentNullifiers] = useState<string[]>([]);
 
   const [proving, setProving] = useState(false);
@@ -49,20 +54,26 @@ export function SignalView({ prover, account, onConnectWallet }: SignalViewProps
     null
   );
 
+  const syncFromOnyx = async () => {
+    setSyncingChain(true);
+    try {
+      const state = await fetchOnyxChainState();
+      setLeaves(state.signal.leaves);
+      setTally({
+        YES: state.signal.tally.YES ?? 0,
+        NO: state.signal.tally.NO ?? 0,
+        ABSTAIN: state.signal.tally.ABSTAIN ?? 0,
+      });
+      setSpentNullifiers(state.signal.spentNullifiers);
+    } catch {
+      // Fallback: keep current leaves if indexer is momentarily unreachable.
+    } finally {
+      setSyncingChain(false);
+    }
+  };
+
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const m0 = await deriveSignalCommitment(
-        "000000000000000000000000000000000000000000000000000000000001a2b3"
-      );
-      const m1 = await deriveSignalCommitment(
-        "000000000000000000000000000000000000000000000000000000000004c5d6"
-      );
-      if (active) setLeaves([m0, m1]);
-    })();
-    return () => {
-      active = false;
-    };
+    void syncFromOnyx();
   }, []);
 
   useEffect(() => {
@@ -74,6 +85,12 @@ export function SignalView({ prover, account, onConnectWallet }: SignalViewProps
       active = false;
     };
   }, [secretHex]);
+
+  useEffect(() => {
+    if (!commitmentHex) return;
+    const idx = leaves.indexOf(commitmentHex);
+    setMyLeafIndex(idx === -1 ? null : idx);
+  }, [leaves, commitmentHex]);
 
   useEffect(() => {
     let active = true;
@@ -476,27 +493,17 @@ Enable Phase II GNOT Transfers? (Group #1)
 
             <div className="pt-4 border-t border-[rgba(226,234,248,0.08)] space-y-2 text-[13px] font-mono">
               <div className="flex justify-between items-center">
-                <span className="text-[#7d8fa8]">Anonymity set</span>
+                <span className="text-[#7d8fa8]">Anonymity set (Onyx live)</span>
                 <div className="flex items-center gap-3">
                   <span className="text-[#f2f5fa] tabular-nums">{leaves.length} members</span>
-                  {hasDemoSeeds && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLeaves([]);
-                        setHasDemoSeeds(false);
-                        setMyLeafIndex(null);
-                        setProof(null);
-                        setStatusMsg({
-                          kind: "info",
-                          text: "Cleared local demo leaves. New JoinGroup commitments now build a clean tree.",
-                        });
-                      }}
-                      className="text-[12px] text-[#66b2ff] hover:text-[#f2f5fa] t-ui cursor-pointer"
-                    >
-                      Clear demo seeds
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => void syncFromOnyx()}
+                    disabled={syncingChain}
+                    className="text-[12px] text-[#66b2ff] hover:text-[#f2f5fa] disabled:opacity-50 t-ui cursor-pointer"
+                  >
+                    {syncingChain ? "Syncing..." : "Sync Onyx"}
+                  </button>
                 </div>
               </div>
               <div className="flex justify-between">

@@ -16,6 +16,7 @@ import {
   type AdenaAccount,
 } from "../lib/adena";
 import {
+  fetchOnyxChainState,
   requestPQDeriveNote,
   requestPQSignExit,
   requestPoolProof,
@@ -56,10 +57,10 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
   const [copiedNote, setCopiedNote] = useState(false);
 
   const [leaves, setLeaves] = useState<string[]>([]);
-  const [hasDemoSeeds, setHasDemoSeeds] = useState(true);
+  const [syncingChain, setSyncingChain] = useState(false);
   const [merkleRoot, setMerkleRoot] = useState("");
   const [spentNullifiers, setSpentNullifiers] = useState<string[]>([]);
-  const [withdrawalCount, setWithdrawalCount] = useState(1);
+  const [withdrawalCount, setWithdrawalCount] = useState(0);
 
   const [withdrawNote, setWithdrawNote] = useState("");
   const [recipient, setRecipient] = useState("g1wfjkx6tsd9jkuap3ta047h6lta047h6lkk20gv");
@@ -90,33 +91,22 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
     }
   }, [relayerOnline, activeRelayerAddr, relayer]);
 
+  const syncFromOnyx = async () => {
+    setSyncingChain(true);
+    try {
+      const state = await fetchOnyxChainState();
+      setLeaves(state.pool.leaves);
+      setWithdrawalCount(state.pool.withdrawalCount);
+      setSpentNullifiers(state.pool.spentNullifiers);
+    } catch {
+      // Keep current local leaves if indexer is unreachable.
+    } finally {
+      setSyncingChain(false);
+    }
+  };
+
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const seeds = [
-        [
-          "000000000000000000000000000000000000000000000000000000000000a101",
-          "000000000000000000000000000000000000000000000000000000000000b202",
-        ],
-        [
-          "000000000000000000000000000000000000000000000000000000000000c303",
-          "000000000000000000000000000000000000000000000000000000000000d404",
-        ],
-        [
-          "000000000000000000000000000000000000000000000000000000000000e505",
-          "000000000000000000000000000000000000000000000000000000000000f606",
-        ],
-      ];
-      const out: string[] = [];
-      for (const [n, s] of seeds) {
-        const d = await derivePoolSecrets(n, s);
-        out.push(d.commitmentHex);
-      }
-      if (active) setLeaves(out);
-    })();
-    return () => {
-      active = false;
-    };
+    void syncFromOnyx();
   }, []);
 
   useEffect(() => {
@@ -944,26 +934,16 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
           <div className="p-6">
             <div className="flex items-center justify-between mb-3">
               <div className="text-[13px] font-medium text-[#9fb0c9]">
-                Recent deposit commitments
+                On-chain deposit commitments (Onyx live)
               </div>
-              {hasDemoSeeds && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLeaves([]);
-                    setHasDemoSeeds(false);
-                    setWithdrawalCount(0);
-                    setProof(null);
-                    setStatusMsg({
-                      kind: "info",
-                      text: "Cleared local demo seed leaves. New deposits now track a clean Merkle tree.",
-                    });
-                  }}
-                  className="text-[12px] font-mono text-[#66b2ff] hover:text-[#f2f5fa] t-ui cursor-pointer"
-                >
-                  Clear demo seeds
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => void syncFromOnyx()}
+                disabled={syncingChain}
+                className="text-[12px] font-mono text-[#66b2ff] hover:text-[#f2f5fa] disabled:opacity-50 t-ui cursor-pointer"
+              >
+                {syncingChain ? "Syncing..." : "Sync Onyx"}
+              </button>
             </div>
             <div className="divide-y divide-[rgba(226,234,248,0.06)] font-mono text-[13px] tabular-nums">
               {leaves.slice(-5).map((leaf, idx) => {

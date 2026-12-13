@@ -62,6 +62,28 @@ export interface PQExitSignResult {
   exitMessage: string;
 }
 
+export interface ChainSyncResult {
+  syncedAt: string;
+  chainId: string;
+  signal: {
+    pkgPath: string;
+    groupId: number;
+    pollId: number;
+    leaves: string[];
+    latestRoot: string;
+    tally: Record<string, number>;
+    spentNullifiers: string[];
+  };
+  pool: {
+    pkgPath: string;
+    poolId: number;
+    leaves: string[];
+    latestRoot: string;
+    withdrawalCount: number;
+    spentNullifiers: string[];
+  };
+}
+
 export interface SignalProofResult {
   verified: boolean;
   proveMs: number;
@@ -242,6 +264,17 @@ export async function requestPQSignExit(payload: {
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || `PQ WOTS+ signer returned HTTP ${res.status}`);
+  }
+  return data;
+}
+
+export async function fetchOnyxChainState(): Promise<ChainSyncResult> {
+  const res = await fetch(`${API_BASE}/api/chain/sync`, {
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `Chain sync returned HTTP ${res.status}`);
   }
   return data;
 }
