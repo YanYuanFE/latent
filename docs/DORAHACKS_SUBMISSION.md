@@ -56,9 +56,11 @@ Deployer namespace: `g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg`
   - `poseidon` (Block `1494042`): https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/poseidon
   - `imt` (Block `1494044`): https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/imt
   - `groth16` (Block `1494046`): https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16
+  - `wots` (Block `1830621`): https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/wots
 - **Layer 3 Privacy Realms**:
   - `signal` (Block `1494047`): https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal
   - `pool` (Block `1494049`): https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool
+  - `pool/v2` (Block `1830674`): https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool/v2
 
 ### Committed Live Groth16 Transactions (`onyx-1`)
 | Action | Block | Gas Used (% of 3B Cap) | Storage Delta | TX Hash |

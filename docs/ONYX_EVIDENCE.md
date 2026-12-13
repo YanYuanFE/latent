@@ -10,7 +10,7 @@
 
 ## 1. Deployed On-Chain Packages & Realms (`onyx-1`)
 
-All 6 packages and realms were deployed in dependency order, approved/activated out of Onyx's `inert` submission queue, and verified live on `onyx.testnets.gno.land`.
+All 8 packages and realms were deployed in dependency order onto Gno.land Onyx Testnet (`onyx-1`).
 
 | Layer | Package / Realm Path | Block | Live gnoweb Link |
 | :--- | :--- | ---: | :--- |
@@ -18,8 +18,10 @@ All 6 packages and realms were deployed in dependency order, approved/activated 
 | Layer 1 (`p/`) | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/poseidon` | `1494042` | https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/poseidon |
 | Layer 1 (`p/`) | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/imt` | `1494044` | https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/imt |
 | Layer 1 (`p/`) | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16` | `1494046` | https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16 |
+| Layer 1 (`p/`) | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/wots` | `1830621` | https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/wots |
 | Layer 3 (`r/`) | `gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal` | `1494047` | https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal |
 | Layer 3 (`r/`) | `gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool` | `1494049` | https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool |
+| Layer 3 (`r/`) | `gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool/v2` | `1830674` | https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool/v2 |
 
 ---
 

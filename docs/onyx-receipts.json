@@ -36,6 +36,15 @@
       "gnowebUrl": "https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16"
     },
     {
+      "layer": "p",
+      "name": "wots",
+      "pkgPath": "gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/wots",
+      "blockHeight": 1830621,
+      "txHash": "0dlChNyKpPN7jEfXV5BoPd8gNk3dPAS+L7Df6RlpqC8=",
+      "gasUsed": 13368071,
+      "gnowebUrl": "https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/wots"
+    },
+    {
       "layer": "r",
       "name": "signal",
       "pkgPath": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal",
@@ -48,6 +57,15 @@
       "pkgPath": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool",
       "blockHeight": 1494049,
       "gnowebUrl": "https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool"
+    },
+    {
+      "layer": "r",
+      "name": "pool/v2",
+      "pkgPath": "gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool/v2",
+      "blockHeight": 1830674,
+      "txHash": "Md6uS6zfrMlhITEL7Pud0W9LYAISDfHKo97+wu2Yw+s=",
+      "gasUsed": 41998541,
+      "gnowebUrl": "https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool/v2"
     }
   ],
   "liveTransactions": [

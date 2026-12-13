@@ -49,8 +49,10 @@ Deployer Namespace: `g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg`
 | Layer 1 | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/poseidon` | `1494042` | [View on Onyx](https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/poseidon) |
 | Layer 1 | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/imt` | `1494044` | [View on Onyx](https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/imt) |
 | Layer 1 | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16` | `1494046` | [View on Onyx](https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/groth16) |
+| Layer 1 | `gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/wots` | `1830621` | [View on Onyx](https://onyx.testnets.gno.land/p/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/wots) |
 | Layer 3 | `gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal` | `1494047` | [Open Latent Signal](https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal) |
 | Layer 3 | `gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool` | `1494049` | [Open Latent Pool](https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool) |
+| Layer 3 | `gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool/v2` | `1830674` | [Open Latent Pool v2 (PQ)](https://onyx.testnets.gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/pool/v2) |
 
 ### Verified Live Groth16 Transactions on `onyx-1`
 - **Anonymous Vote (`signal.Vote`, 825,978 constraints)**: Block `1494083` · Gas `18,538,750` (0.62% of block cap) · Storage `+188B` · TX `oIVuUFgm55HyJilu8iPUtG0rVBVGIJT6b42u5bSt2Ck=`
