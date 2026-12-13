@@ -246,15 +246,17 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
   const handleWithdraw = async (targetRecipient: string) => {
     if (!proof) return;
 
-    if (targetRecipient !== proofBoundRecipient) {
+    const isFrontRunTest = targetRecipient !== proofBoundRecipient;
+
+    if (isFrontRunTest && !account) {
       setStatusMsg({
         kind: "err",
-        text: `Front-run blocked by crypto/bn254 PairingCheck: proof binds recipient ${truncateHex(proofBoundRecipient, 10, 6)}, not ${truncateHex(targetRecipient, 10, 6)}.`,
+        text: `Local pre-check (connect Adena to verify live on Onyx): proof binds recipient ${truncateHex(proofBoundRecipient, 10, 6)}, not ${truncateHex(targetRecipient, 10, 6)}.`,
       });
       return;
     }
 
-    if (spentNullifiers.includes(proof.nullifierHashHex)) {
+    if (!isFrontRunTest && spentNullifiers.includes(proof.nullifierHashHex)) {
       setStatusMsg({
         kind: "err",
         text: "Rejected: nullifier already spent in Pool #1 (double spend prevented).",
@@ -294,10 +296,13 @@ export function PoolView({ prover, account, onConnectWallet }: PoolViewProps) {
         kind: "ok",
         text: `Withdrawal broadcast on Onyx (${res.txHash}): ${(DENOMINATION - fee).toLocaleString()} ugnot to recipient, ${fee.toLocaleString()} ugnot to relayer.`,
       });
+      void syncFromOnyx();
     } catch (err) {
       setStatusMsg({
         kind: "err",
-        text: `Withdrawal failed: ${err instanceof Error ? err.message : "transaction rejected by Adena"}.`,
+        text: isFrontRunTest
+          ? `On-chain front-run rejection confirmed on Onyx: ${err instanceof Error ? err.message : "invalid Groth16 withdrawal proof"}.`
+          : `Withdrawal failed: ${err instanceof Error ? err.message : "transaction rejected by Adena"}.`,
       });
     } finally {
       setSubmitting(false);

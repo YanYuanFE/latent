@@ -73,6 +73,14 @@ const PRIMITIVES = [
     doc: "imt",
   },
   {
+    pkg: "p/.../latent/wots",
+    headline: "LAWS-aligned post-quantum WOTS+ recovery",
+    detail:
+      "Dual-hash SHA-256 and Keccak-256 one-time signatures power Pool v2 Quantum Sunset emergency exits with zero elliptic-curve assumptions.",
+    metric: "2,144 B sig, 0 curves",
+    doc: "pool",
+  },
+  {
     pkg: "cli/cmd/latent",
     headline: "Export verifying keys in one command",
     detail:

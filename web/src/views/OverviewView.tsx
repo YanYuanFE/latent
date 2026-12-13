@@ -68,6 +68,11 @@ const PACKAGES = [
     block: "1494046",
   },
   {
+    path: `gno.land/p/${NS}/latent/wots`,
+    role: "LAWS-aligned post-quantum dual-hash WOTS+ (SHA-256 and Keccak-256)",
+    block: "1830621",
+  },
+  {
     path: `gno.land/r/${NS}/latent/signal`,
     role: "Anonymous identity groups and private polls",
     block: "1494047",
@@ -76,6 +81,11 @@ const PACKAGES = [
     path: `gno.land/r/${NS}/latent/pool`,
     role: "Fixed-denomination shielded ugnot pool with relayer fee binding",
     block: "1494049",
+  },
+  {
+    path: `gno.land/r/${NS}/latent/pool/v2`,
+    role: "Shielded pool v2 with LAWS Quantum Sunset Turnstile and WOTS+ exit",
+    block: "1830674",
   },
 ];
 
@@ -227,7 +237,7 @@ export function OverviewView({ prover, onNavigate }: OverviewViewProps) {
       <div className="rounded-[12px] bg-[#0d1320] hairline overflow-hidden">
         <div className="px-5 py-4 border-b border-[rgba(226,234,248,0.09)] flex items-center justify-between">
           <h2 className="text-[15px] font-semibold text-[#f2f5fa]">Deployed packages on onyx-1</h2>
-          <span className="text-[13px] font-mono text-[#7d8fa8]">6 packages</span>
+          <span className="text-[13px] font-mono text-[#7d8fa8]">8 packages</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">

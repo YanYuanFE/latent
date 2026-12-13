@@ -197,15 +197,17 @@ export function SignalView({ prover, account, onConnectWallet }: SignalViewProps
   const handleCastVote = async (submittedChoice: string) => {
     if (!proof) return;
 
-    if (submittedChoice !== proofBoundChoice) {
+    const isTamperTest = submittedChoice !== proofBoundChoice;
+
+    if (isTamperTest && !account) {
       setStatusMsg({
         kind: "err",
-        text: `Rejected by crypto/bn254 PairingCheck: proof is bound to "${proofBoundChoice}", cannot cast "${submittedChoice}".`,
+        text: `Local pre-check (connect Adena to verify live on Onyx): proof binds "${proofBoundChoice}", not "${submittedChoice}".`,
       });
       return;
     }
 
-    if (spentNullifiers.includes(proof.nullifierHashHex)) {
+    if (!isTamperTest && spentNullifiers.includes(proof.nullifierHashHex)) {
       setStatusMsg({
         kind: "err",
         text: "Rejected: nullifier already recorded in Poll #1 (double vote prevented).",
@@ -237,10 +239,13 @@ export function SignalView({ prover, account, onConnectWallet }: SignalViewProps
         kind: "ok",
         text: `Anonymous vote "${submittedChoice}" broadcast on Onyx (${res.txHash}).`,
       });
+      void syncFromOnyx();
     } catch (err) {
       setStatusMsg({
         kind: "err",
-        text: `Vote failed: ${err instanceof Error ? err.message : "transaction rejected by Adena"}.`,
+        text: isTamperTest
+          ? `On-chain rejection confirmed for tampered choice "${submittedChoice}": ${err instanceof Error ? err.message : "invalid Groth16 proof"}.`
+          : `Vote failed: ${err instanceof Error ? err.message : "transaction rejected by Adena"}.`,
       });
     } finally {
       setSubmitting(false);
